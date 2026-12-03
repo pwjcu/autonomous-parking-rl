@@ -1,0 +1,8 @@
+{
+  "name": "autonomous-parking-rl",
+  "version": "0.1.0",
+  "description": "2D Autonomous Parking Simulator for Reinforcement Learning (DQN) school project",
+  "scripts": {
+    "test:env": "node scripts/verify-env.js"
+  }
+}

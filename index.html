@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D 자동 주차 강화학습 시뮬레이터 (1단계)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="title-group">
+        <span class="badge">STAGE 1 · ENVIRONMENT</span>
+        <h1>2D 자동 주차 강화학습 시뮬레이터</h1>
+      </div>
+      <div class="status-pill" id="statusPill">주행 중</div>
+    </header>
+
+    <main class="workspace">
+      <!-- 왼쪽: 2D 주차장 시뮬레이터 캔버스 -->
+      <section class="canvas-panel">
+        <div class="canvas-wrap">
+          <canvas id="simCanvas" width="800" height="560"></canvas>
+          <div class="canvas-overlay" id="resultOverlay" hidden>
+            <div class="overlay-card">
+              <h2 id="overlayTitle">주차 성공!</h2>
+              <p id="overlayDesc">R 키 또는 다시 시작 버튼을 눌러 새 에피소드를 시작하세요.</p>
+              <button class="btn primary" id="overlayResetBtn">다시 시작 (R)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="key-hints">
+            <span><kbd>↑</kbd><kbd>↓</kbd> 전진/후진</span>
+            <span><kbd>←</kbd><kbd>→</kbd> 좌/우 조향</span>
+            <span><kbd>WASD</kbd> 지원</span>
+            <span><kbd>R</kbd> 리셋</span>
+          </div>
+          <div class="action-buttons">
+            <label class="toggle">
+              <input type="checkbox" id="toggleSensors" checked />
+              <span>8방향 센서</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="toggleTrail" checked />
+              <span>이동 궤적</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="toggleRandomStart" />
+              <span>랜덤 출발</span>
+            </label>
+            <button class="btn secondary" id="btnReset">리셋 (R)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 오른쪽: 강화학습 상태(State) / 행동(Action) / 보상(Reward) 대시보드 -->
+      <aside class="telemetry-panel">
+        <div class="card">
+          <h3>시연 모드</h3>
+          <div class="mode-tabs">
+            <button class="tab active" id="modeManual">직접 운전</button>
+            <button class="tab" id="modeRandom">랜덤 탐험 (ε=1.0)</button>
+            <button class="tab disabled" id="modeDqn" title="2단계에서 DQN 모델 연결 예정">DQN AI (2단계)</button>
+          </div>
+          <p class="hint-text" id="modeHint">
+            키보드로 직접 주차해 보면서 아래 State(12개)와 Reward 변화를 확인하세요.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>에피소드 지표</h3>
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="label">Step</span>
+              <strong id="metricStep">0 / 900</strong>
+            </div>
+            <div class="metric">
+              <span class="label">누적 보상</span>
+              <strong id="metricTotalReward">0.0</strong>
+            </div>
+            <div class="metric">
+              <span class="label">현재 행동 (Action)</span>
+              <strong id="metricAction">정지</strong>
+            </div>
+            <div class="metric">
+              <span class="label">목표까지 거리</span>
+              <strong id="metricDist">0 px</strong>
+            </div>
+          </div>
+          <div class="parking-checks">
+            <span class="check-chip" id="checkPos">위치 정렬 (중앙)</span>
+            <span class="check-chip" id="checkAngle">각도 정렬 (±8°)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>실시간 보상 분해 (Reward Shaping)</h3>
+          <div class="reward-rows">
+            <div class="reward-row">
+              <span>거리 접근 보상</span>
+              <strong id="rewDist">0.00</strong>
+            </div>
+            <div class="reward-row">
+              <span>각도 정렬 보너스</span>
+              <strong id="rewAlign">0.00</strong>
+            </div>
+            <div class="reward-row">
+              <span>시간 패널티</span>
+              <strong id="rewStep">-0.05</strong>
+            </div>
+            <div class="reward-row">
+              <span>종료 보상 (성공/충돌)</span>
+              <strong id="rewTerm">0.00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>AI의 눈: State 벡터 (12차원)</h3>
+          <div class="sensor-bars" id="sensorBars"></div>
+          <div class="state-extras">
+            <div><span>dx</span><strong id="stDx">0.00</strong></div>
+            <div><span>dy</span><strong id="stDy">0.00</strong></div>
+            <div><span>각도차</span><strong id="stAngle">0°</strong></div>
+            <div><span>속도</span><strong id="stSpeed">0.00</strong></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="src/env.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
