@@ -16,14 +16,13 @@
    ```
 
 ## GitHub 업로드 & GitHub Pages 웹 배포 방법
-1. GitHub에서 새 빈 저장소(예: `autonomous-parking-rl`, **README 체크 해제**)를 생성합니다.
-2. 이 프로젝트 폴더에서 터미널을 열고 아래 명령어를 실행합니다 (`<내아이디>` 부분만 본인 GitHub 아이디로 변경):
+1. GitHub에서 새 빈 저장소 `autonomous-parking-rl` (**README 체크 해제**)를 생성합니다.
+2. 이 프로젝트 폴더에서 아래 명령어를 실행합니다 (`origin` 연결 완료):
    ```bash
-   git remote add origin https://github.com/<내아이디>/autonomous-parking-rl.git
    git push -u origin main
    ```
 3. GitHub 저장소 페이지 → **Settings** → 왼쪽 메뉴 **Pages** → **Build and deployment / Branch**에서 `main` / `/ (root)` 선택 후 **Save** 클릭.
-4. 약 1~2분 뒤 `https://<내아이디>.github.io/autonomous-parking-rl/` 주소로 어디서나 시연할 수 있습니다.
+4. 약 1~2분 뒤 `https://pwjcu.github.io/autonomous-parking-rl/` 주소로 어디서나 시연할 수 있습니다.
 
 ## 다음 단계 (2~3주차 예정)
 - **2주차**: `src/dqn.js` 경량 DQN 구현 + `scripts/train.js` 고속 학습 + `models/ep_100.json`, `ep_500.json`, `ep_2000.json` 저장
