@@ -3,22 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2D 자동 주차 강화학습 시뮬레이터 (1단계)</title>
+  <title>2D 자동 주차 강화학습 시뮬레이터 (DQN 2주차)</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="title-group">
-        <span class="badge">STAGE 1 · ENVIRONMENT</span>
+        <span class="badge">STAGE 2 · DQN &amp; 5 SCENARIOS</span>
         <h1>2D 자동 주차 강화학습 시뮬레이터</h1>
       </div>
-      <div class="status-pill" id="statusPill">주행 중</div>
+      <div class="top-right">
+        <span class="scenario-pill" id="scenarioPill">고정 직각</span>
+        <div class="status-pill" id="statusPill">직접 주행 중</div>
+      </div>
     </header>
 
     <main class="workspace">
-      <!-- 왼쪽: 2D 주차장 시뮬레이터 캔버스 -->
+      <!-- 왼쪽: 2D 주차장 시뮬레이터 캔버스 + 시나리오/컨트롤 + 학습 곡선 -->
       <section class="canvas-panel">
+        <div class="scenario-bar" id="scenarioBar">
+          <span class="bar-label">주차 시나리오</span>
+          <div class="scenario-btns">
+            <button class="chip-btn active" data-scenario="fixed">고정 직각 (1주차)</button>
+            <button class="chip-btn" data-scenario="random_slot">랜덤 빈칸</button>
+            <button class="chip-btn" data-scenario="double_empty">2칸 빈공간</button>
+            <button class="chip-btn" data-scenario="double_parked">이중주차 장애물</button>
+            <button class="chip-btn" data-scenario="parallel">평행주차</button>
+          </div>
+        </div>
+        <p class="scenario-desc" id="scenarioDesc">1주차 기준선: 중앙 상단 1칸 고정 목표</p>
+
         <div class="canvas-wrap">
           <canvas id="simCanvas" width="800" height="560"></canvas>
           <div class="canvas-overlay" id="resultOverlay" hidden>
@@ -53,20 +68,69 @@
             <button class="btn secondary" id="btnReset">리셋 (R)</button>
           </div>
         </div>
+
+        <!-- 하단 학습 그래프 카드 -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3 id="chartTitle">DQN 학습 곡선 (에피소드별 평균 보상 · 최근 50판 성공률)</h3>
+            <div class="chart-tabs">
+              <button class="mini-tab active" id="chartTabFixed">고정 2,000회</button>
+              <button class="mini-tab" id="chartTabMulti">5종 통합 3,000회</button>
+              <button class="mini-tab" id="chartTabLive">실시간 학습</button>
+            </div>
+          </div>
+          <canvas id="chartCanvas" width="760" height="170"></canvas>
+        </div>
       </section>
 
-      <!-- 오른쪽: 강화학습 상태(State) / 행동(Action) / 보상(Reward) 대시보드 -->
+      <!-- 오른쪽: 모드 선택 · DQN Q값 · State/Reward 대시보드 -->
       <aside class="telemetry-panel">
         <div class="card">
           <h3>시연 모드</h3>
           <div class="mode-tabs">
             <button class="tab active" id="modeManual">직접 운전</button>
-            <button class="tab" id="modeRandom">랜덤 탐험 (ε=1.0)</button>
-            <button class="tab disabled" id="modeDqn" title="2단계에서 DQN 모델 연결 예정">DQN AI (2단계)</button>
+            <button class="tab" id="modeRandom">랜덤(1주차)</button>
+            <button class="tab" id="modeDqn">DQN 시연</button>
+            <button class="tab" id="modeTrain">실시간 학습</button>
           </div>
+
+          <!-- DQN 체크포인트 선택기 -->
+          <div class="subpanel" id="dqnModelPanel" hidden>
+            <div class="sub-label">저장된 DQN 모델 비교 (.json)</div>
+            <div class="checkpoint-grid">
+              <button class="ckpt-btn" data-model="ep_100">초보 100회</button>
+              <button class="ckpt-btn" data-model="ep_500">중수 500회</button>
+              <button class="ckpt-btn active" data-model="ep_2000">고수 2,000회</button>
+              <button class="ckpt-btn accent" data-model="multi">5종 통합 AI</button>
+            </div>
+          </div>
+
+          <!-- 배속 컨트롤 (DQN 시연 / 실시간 학습 / 랜덤) -->
+          <div class="subpanel" id="speedPanel" hidden>
+            <div class="speed-row">
+              <span class="sub-label">재생 배속</span>
+              <div class="speed-btns">
+                <button class="spd-btn active" data-speed="1">1x</button>
+                <button class="spd-btn" data-speed="4">4x</button>
+                <button class="spd-btn" data-speed="15">15x</button>
+              </div>
+            </div>
+            <div class="live-stats" id="liveStats" hidden>
+              <span>Ep: <strong id="statEpisode">0</strong></span>
+              <span>ε: <strong id="statEpsilon">1.00</strong></span>
+              <span>성공률: <strong id="statWinRate">0%</strong></span>
+            </div>
+          </div>
+
           <p class="hint-text" id="modeHint">
             키보드로 직접 주차해 보면서 아래 State(12개)와 Reward 변화를 확인하세요.
           </p>
+        </div>
+
+        <!-- 6개 행동별 Q값 시각화 카드 -->
+        <div class="card" id="qValueCard">
+          <h3>DQN 예상 점수 (6개 행동별 Q값)</h3>
+          <div class="q-bars" id="qBars"></div>
         </div>
 
         <div class="card">
@@ -108,7 +172,7 @@
             </div>
             <div class="reward-row">
               <span>시간 패널티</span>
-              <strong id="rewStep">-0.05</strong>
+              <strong id="rewStep">-0.06</strong>
             </div>
             <div class="reward-row">
               <span>종료 보상 (성공/충돌)</span>
@@ -121,8 +185,8 @@
           <h3>AI의 눈: State 벡터 (12차원)</h3>
           <div class="sensor-bars" id="sensorBars"></div>
           <div class="state-extras">
-            <div><span>dx</span><strong id="stDx">0.00</strong></div>
-            <div><span>dy</span><strong id="stDy">0.00</strong></div>
+            <div><span>전/후</span><strong id="stDx">0.00</strong></div>
+            <div><span>좌/우</span><strong id="stDy">0.00</strong></div>
             <div><span>각도차</span><strong id="stAngle">0°</strong></div>
             <div><span>속도</span><strong id="stSpeed">0.00</strong></div>
           </div>
@@ -132,6 +196,8 @@
   </div>
 
   <script src="src/env.js"></script>
+  <script src="src/dqn.js"></script>
+  <script src="models/pretrained-models.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>
